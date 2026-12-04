@@ -1,16 +1,19 @@
-# Home Assistant Blueprints
-
-A collection of Home Assistant blueprints.
-
-| Blueprint | Description | Import |
-|---|---|---|
-| [Cover Automation (CA)](#cover-automation-ca) | Opens, closes and shades roller shutters based on time, sun position, brightness and temperature | [![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmacpo-homelab%2Fha-blueprints%2Fblob%2Fmain%2Fblueprints%2Fcover_automation.yaml) |
+<p align="center">
+  <img src="https://raw.githubusercontent.com/macpo-homelab/.github/main/profile/macpo-homelab-logo-dunkel.png" width="140" alt="macpo-homelab Logo">
+</p>
+<p align="center">
+  Blueprints and apps for <b>Home Assistant</b> from my personal smart home, available for download and shared use.
+</p>
 
 ---
+
+A collection of Home Assistant blueprints running in my home.
 
 ## Cover Automation (CA)
 
 Cover Automation manages your covers (for example roller shutters) automatically, based on time, the position of the sun, brightness and temperature.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmacpo-homelab%2Fha-blueprints%2Fblob%2Fmain%2Fblueprints%2Fcover_automation.yaml)
 
 ### Features
 
@@ -86,12 +89,20 @@ You don't need to fill the helper in. CA writes it the first time it runs.
 
 ---
 
-## Support
+If you like it and/or it saved you time or hassle, feel free to leave a ⭐ for the repository and support me...
 
-Found a bug or have an idea? Please open an [issue](https://github.com/macpo-homelab/ha-blueprints/issues).
+<p align="center">
+  <a href="https://github.com/sponsors/macpo">
+    <img src="https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors">
+  </a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.buymeacoffee.com/macpo">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee">
+  </a>
+</p>
 
-If you like this blueprint: [Buy me a Coffee](https://buymeacoffee.com/macpo) · [GitHub Sponsors](https://github.com/sponsors/macpo)
+<p align="center"><sub>Built with ☕ and lots of YAML in my home lab</sub></p>
 
-## License
+---
 
-[MIT](LICENSE)
+<sub>Unless otherwise noted, the projects are licensed under the MIT License. They are independent and not affiliated with Shelly Group, Nabu Casa / Home Assistant, or Deciso / OPNsense. All trademarks are the property of their respective owners.</sub>
