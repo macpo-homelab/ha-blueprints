@@ -14,8 +14,9 @@ Cover Automation manages your covers (for example roller shutters) automatically
 
 ### Features
 
-- Opening and closing within configurable time windows, with separate times for workdays and non-workdays
-- Sun shading based on sun azimuth (east/west), brightness, room temperature and the day's forecast high temperature
+- Opening and closing within configurable time windows, with separate times for workdays and non-workdays. Within the window, civil twilight (sun elevation −6°) decides; at the late time the cover moves anyway
+- Sun shading based on sun azimuth (east/west), brightness, room temperature and the day's forecast high temperature: it starts when **all** conditions are met and ends as soon as **one** no longer is
+- Missed time triggers are caught up after a Home Assistant restart
 - Waiting time before shading starts, so the motor isn't moved too often
 - Ventilation position when a window or door is tilted
 - Lockout protection: the cover isn't closed and shading isn't started while a door or window is open
@@ -30,7 +31,7 @@ Cover Automation manages your covers (for example roller shutters) automatically
 - An `input_text` helper **for each cover** (see below)
 - Binary sensors for "workday today" and "workday tomorrow", for example from the [Workday integration](https://www.home-assistant.io/integrations/workday/)
 - The [Sun integration](https://www.home-assistant.io/integrations/sun/) (`sun.sun`)
-- A brightness sensor (lx)
+- A brightness sensor (lx), used for shading
 - An indoor temperature sensor
 - A sensor with the forecast high temperature of the day
 - Optional: binary sensors for an open door/window and for a tilted window
@@ -58,10 +59,20 @@ You don't need to fill the helper in. CA writes it the first time it runs.
 ### Notes
 
 - **Positions:** 0 % = closed, 100 % = open. Brightness start must be above brightness end.
-- **Manual change:** If you move a cover by hand, CA detects it and stops controlling that cover. The block is lifted every day at 02:01 or by the optional *Reset Manual Override* switch.
+- **Manual change:** If you move a cover by hand, CA detects it and stops opening and shading that cover. Closing in the evening still happens, unless you opened the cover by hand after it was closed that evening. The block is lifted every day at 02:01 or by the optional *Reset Manual Override* switch.
 - **Drive time:** Within this time CA assumes it made the last position change itself. Set it to at least the time your cover needs to move all the way.
+- **Detailed logic:** All triggers, conditions and actions are described in [cover_automation.md](blueprints/cover_automation.md) (German).
 
 ### Changelog
+
+#### 2026.12.04
+
+- **Changed:** Opening and closing now follow civil twilight (sun elevation −6°) instead of the brightness sensor. Brightness start/end are only used for shading now.
+- **Changed:** Shading starts only when azimuth, brightness, room temperature and forecast are **all** met, and only during the day. It ends as soon as one of them is no longer met. Before, a single condition was enough to start.
+- **Changed:** A manual change no longer blocks closing in the evening.
+- **Changed:** Triggers use time and numeric state triggers instead of templates. Workday and non-workday times have their own triggers.
+- **Added:** Missed opening/closing is caught up after a Home Assistant restart.
+- **Fixed:** The random drive delay between several covers could fail with small values.
 
 #### 2026.12.01
 

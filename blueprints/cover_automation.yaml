@@ -33,7 +33,7 @@ blueprint:
     + Binary Sensor for opening door or window (optional) 
 
 
-    **Version:** 2026.12.01 ([Changelog](https://github.com/macpo-homelab/ha-blueprints#changelog))
+    **Version:** 2026.12.04 ([Changelog](https://github.com/macpo-homelab/ha-blueprints#changelog))
 
     **Enjoying my work?** [Buy me a Coffee](https://buymeacoffee.com/macpo) or [GitHub Sponsors](https://github.com/sponsors/macpo) Thank you!
 
@@ -502,7 +502,7 @@ trigger_variables:
   - query failed
   - []
 variables:
-  version: 2026.12.01
+  version: 2026.12.04
   drive_delay_random: !input drive_delay_random
   check_config: !input check_config
   drive_time: !input drive_time
@@ -579,18 +579,46 @@ mode: queued
 max: 10
 max_exceeded: warning
 triggers:
-- trigger: template
-  value_template: "{{ now() >= today_at(time_open_early_today) }}"
+
+# Öffnen
+- trigger: time
+  at: !input time_open_early
   id: open_early
-- trigger: template
-  value_template: "{{ time_open_early_today != time_open_late_today and now() >= today_at(time_open_late_today) }}"
+- trigger: time
+  at: !input time_open_late
   id: open_late
-- trigger: template
-  value_template: "{{ now() >= today_at(time_close_early_today) }}"
+- trigger: time
+  at: !input time_open_early_non_workday
+  id: open_early_non_workday
+- trigger: time
+  at: !input time_open_late_non_workday
+  id: open_late_non_workday
+- trigger: numeric_state
+  entity_id: !input sun_sensor
+  attribute: elevation
+  above: -6 # bürgerliche Morgendämmerung
+  id: open_sun
+
+# Schließen
+- trigger: time
+  at: !input time_close_early
   id: close_early
-- trigger: template
-  value_template: "{{ time_close_early_today != time_close_late_today and now() >= today_at(time_close_late_today) }}"
+- trigger: time
+  at: !input time_close_late
   id: close_late
+- trigger: time
+  at: !input time_close_early_non_workday
+  id: close_early_non_workday
+- trigger: time
+  at: !input time_close_late_non_workday
+  id: close_late_non_workday
+- trigger: numeric_state
+  entity_id: !input sun_sensor
+  attribute: elevation
+  below: -6 # bürgerliche Abenddämmerung
+  id: close_sun
+
+# Zustand offen/gekippt
 - trigger: state
   entity_id: !input contact_opened
   enabled: "{{ contact_opened != [] }}"
@@ -603,20 +631,31 @@ triggers:
   id: contact_tilted_changed
   for:
     seconds: !input contact_delay
-- trigger: template
-  value_template: "{{ azimuth_start < current_azimuth and current_azimuth < azimuth_end }}"
+
+# Beschattung - Start
+- trigger: numeric_state
+  entity_id: !input sun_sensor
+  attribute: azimuth
+  above: !input azimuth_start
+  below: !input azimuth_end
   id: shading_start_pending_sun
-- trigger: template
-  value_template: "{{ states(brightness_sensor) not in invalid_states and current_brightness > brightness_start }}"
+- trigger: numeric_state
+  entity_id: !input brightness_sensor
+  above: !input brightness_start
   id: shading_start_pending_brightness
-- trigger: template
-  value_template: "{{ states(temperature_sensor) not in invalid_states and current_temperature > temperature_min }}"
+- trigger: numeric_state
+  entity_id: !input temperature_sensor
+  above: !input temperature_min
   id: shading_start_pending_temperature
-- trigger: template
-  value_template: "{{ states(forecast_sensor) not in invalid_states and current_forecast > forecast_min }}"
+- trigger: numeric_state
+  entity_id: !input forecast_sensor
+  above: !input forecast_min
   id: shading_start_pending_forecast
 - trigger: template
-  value_template: "{{ now() >= today_at([time_open_early, time_open_early_non_workday] | min) - timedelta(hours = 1) }}"
+  value_template: "{{ now() >= today_at(time_open_early) - timedelta(hours = 1) }}"
+  id: shading_start_pending_time
+- trigger: template
+  value_template: "{{ now() >= today_at(time_open_early_non_workday) - timedelta(hours = 1) }}"
   id: shading_start_pending_time
 - trigger: template
   value_template: "{% set helper_state = states(status_helper) %}
@@ -627,17 +666,24 @@ triggers:
       now() >= ((helper_state | from_json).shading.p) | as_datetime | as_local
     }}"
   id: shading_start_execution
-- trigger: template
-  value_template: "{{ azimuth_start > current_azimuth or current_azimuth > azimuth_end }}"
+
+# Beschattung - Ende
+- trigger: numeric_state
+  entity_id: !input sun_sensor
+  attribute: azimuth
+  above: !input azimuth_end
   id: shading_end_pending_sun
-- trigger: template
-  value_template: "{{ states(brightness_sensor) not in invalid_states and states(brightness_sensor) | float(default = brightness_end) < brightness_end }}"
+- trigger: numeric_state
+  entity_id: !input brightness_sensor
+  below: !input brightness_end
   id: shading_end_pending_brightness
-- trigger: template
-  value_template: "{{ states(temperature_sensor) not in invalid_states and states(temperature_sensor) | float(default = temperature_min) < temperature_min }}"
+- trigger: numeric_state
+  entity_id: !input temperature_sensor
+  below: !input temperature_min
   id: shading_end_pending_temperature
-- trigger: template
-  value_template: "{{ states(forecast_sensor) not in invalid_states and current_forecast < forecast_min }}"
+- trigger: numeric_state
+  entity_id: !input forecast_sensor
+  below: !input forecast_min
   id: shading_end_pending_forecast
 - trigger: template
   value_template: "{% set helper_state = states(status_helper) %}
@@ -648,8 +694,8 @@ triggers:
       now() >= ((helper_state | from_json).shading.q) | as_datetime | as_local
     }}"
   id: shading_end_execution
-- trigger: template
-  value_template: "{{ now() >= today_at('23:55:00') }}"
+- trigger: time
+  at: '23:55:00'
   id: shading_reset
 - trigger: state
   entity_id: !input blind
@@ -657,33 +703,44 @@ triggers:
   id: manual_position
   for:
     seconds: 60
+
+# Erzwingen
 - trigger: state
   entity_id: !input force_ventilation
   from: 'off'
   to: 'on'
+  enabled: "{{ force_ventilation != [] }}"
   id: force_ventilation
 - trigger: state
   entity_id: !input force_shading
   from: 'off'
   to: 'on'
+  enabled: "{{ force_shading != [] }}"
   id: force_shading
 - trigger: state
   entity_id: !input force_ventilation
   from: 'on'
   to: 'off'
+  enabled: "{{ force_ventilation != [] }}"
   id: force_ventilation_disabled
 - trigger: state
   entity_id: !input force_shading
   from: 'on'
   to: 'off'
+  enabled: "{{ force_shading != [] }}"
   id: force_shading_disabled
 - trigger: state
   entity_id: !input reset_manual_override
   enabled: "{{ reset_manual_override != [] }}"
   id: reset_manual_override
 - trigger: time
-  at: "02:01:00"
+  at: '02:01:00'
   id: reset_time
+# Nachholen verpasster Zeit-Trigger nach Neustart
+- trigger: homeassistant
+  event: start
+  id: ha_start
+
 conditions:
 - or:
   - "{{ trigger.to_state is not defined }}"
@@ -691,6 +748,12 @@ conditions:
 - or:
   - "{{ global_condition in [[], none] }}"
   - "{{ states(global_condition) in ['on', 'true'] }}"
+- condition: template
+  value_template: >
+    {% set id = trigger.id | default('') %}
+    {% if id is match('^open_(early|late)') %}{{ id.endswith('_non_workday') == is_today_off }}
+    {% elif id is match('^close_(early|late)') %}{{ id.endswith('_non_workday') == is_tomorrow_off }}
+    {% else %}true{% endif %}
 - condition: template
   value_template: "{% if is_status_helper_enabled %}
       {% if trigger.id is match('^shading_start_pending_[a-z]+$') %}
@@ -729,7 +792,7 @@ actions:
                 target:
                   entity_id: "{{ repeat.item if repeat is defined else '' }}"
           - delay:
-              seconds: "{{ range(1, drive_delay_random) | random }}"
+              seconds: "{{ range(0, drive_delay_random | int(0) + 1) | random }}"
     helper_update: &helper_update
       if:
       - "{{ is_status_helper_enabled }}"
@@ -741,15 +804,30 @@ actions:
                   {% set dict_new = dict(dict_var, **(update_values | default({})) ) %}
                   {{ dict_new | to_json }}"
 - variables:
-    is_opening_phase:  "{{ today_at(time_open_early) <= now()   and now() < today_at(time_open_late) }}"
-    is_daytime_phase:  "{{ today_at(time_open_early) <= now()   and now() < today_at(time_close_early) }}"
-    is_closing_phase:  "{{ today_at(time_close_early) <= now()  and now() < today_at(time_close_late) }}"
-    is_evening_phase:  "{{ today_at(time_close_early) <= now() }}"
-    is_time_open_late: "{{ today_at(time_open_late) <= now()    and now() < today_at(time_close_early) }}"
-    is_time_close_late: "{{ today_at(time_close_late) <= now() }}"
-    is_shading_allowed_window: "{{ today_at(time_open_early) <= now() and now() <= today_at(time_close_late) + timedelta(seconds = 5) }}"
-    environment_allows_opening: "{{ current_brightness > brightness_start }}"
-    environment_allows_closing: "{{ current_brightness < brightness_end }}"
+    is_opening_phase:  "{{ today_at(time_open_early_today) <= now()   and now() < today_at(time_open_late_today) }}"
+    is_daytime_phase:  "{{ today_at(time_open_early_today) <= now()   and now() < today_at(time_close_early_today) }}"
+    is_closing_phase:  "{{ today_at(time_close_early_today) <= now()  and now() < today_at(time_close_late_today) }}"
+    is_evening_phase:  "{{ today_at(time_close_early_today) <= now() }}"
+    is_time_open_late: "{{ today_at(time_open_late_today) <= now()    and now() < today_at(time_close_early_today) }}"
+    is_time_close_late: "{{ today_at(time_close_late_today) <= now() }}"
+    is_shading_allowed_window: "{{ today_at(time_open_early_today) - timedelta(hours = 1) <= now() and now() <= today_at(time_close_late_today) + timedelta(seconds = 5) }}"
+    # Dämmerung über die Sonnenhöhe (bürgerliche Dämmerung: -6°)
+    environment_allows_opening: "{{ state_attr(sun_sensor, 'elevation') | float(-90) >= -6 }}"
+    environment_allows_closing: "{{ state_attr(sun_sensor, 'elevation') | float(90) < -6 }}"
+
+    # Start: alle Bedingungen erfüllt / Ende: eine Bedingung entfällt
+    shading_start_conditions: "{{
+        azimuth_start <= current_azimuth and current_azimuth <= azimuth_end and
+        states(brightness_sensor) not in invalid_states  and current_brightness >= brightness_start and
+        states(temperature_sensor) not in invalid_states and current_temperature >= temperature_min and
+        states(forecast_sensor) not in invalid_states    and current_forecast >= forecast_min
+      }}"
+    shading_end_conditions: "{{
+        azimuth_start > current_azimuth or current_azimuth > azimuth_end or
+        ( states(brightness_sensor) not in invalid_states  and current_brightness < brightness_end ) or
+        ( states(temperature_sensor) not in invalid_states and current_temperature < temperature_min ) or
+        ( states(forecast_sensor) not in invalid_states    and current_forecast < forecast_min )
+      }}"
 - if:
   - or:
     - "{{ states(status_helper) in invalid_states }}"
@@ -794,7 +872,7 @@ actions:
   - alias: Check for opening
     conditions:
     - "{{ trigger.id is defined }}"
-    - "{{ trigger.id | regex_match('^(open_)') }}"
+    - "{{ trigger.id | regex_match('^(open_|ha_start)') }}"
     - or:
       - "{{ is_status_helper_enabled and not helper_status.open }}"
       - "{{ not position.is_open }}"
@@ -886,11 +964,11 @@ actions:
   - alias: Check for closing
     conditions:
     - "{{ trigger.id is defined }}"
-    - "{{ trigger.id | regex_match('^(close_)') }}"
+    - "{{ trigger.id | regex_match('^(close_|ha_start)') }}"
     - or:
       - "{{ is_status_helper_enabled and not helper_status.closed }}"
       - "{{ not position.is_close }}"
-    - "{{ not (is_status_helper_enabled and helper_status.manual) }}"
+    # Manueller Eingriff blockiert das Schließen nicht, nur ein manuelles Öffnen nach dem Schließen am selben Abend
     - or:
       - "{{ not is_status_helper_enabled }}"
       - "{{ is_status_helper_enabled and ((helper_ts.closed < today_at(time_close_early_today) | as_timestamp) or helper_ts.manual <= helper_ts.closed) }}"
@@ -1043,22 +1121,18 @@ actions:
       - "{{ not helper_status.shaded }}"
       - "{{ not (helper_status.vpart or helper_status.vfull) }}"
     - or:
-      - "{{ helper_ts.manual <= helper_ts.shaded }}"
+      - "{{ not helper_status.manual }}"
       - "{{ trigger.id | regex_match('^(shading_start_execution)') }}"
     sequence:
     - if:
-      - "{{
-            ( azimuth_start <= current_azimuth                  and current_azimuth <= azimuth_end         ) or
-            ( states(brightness_sensor) not in invalid_states   and current_brightness >= brightness_start ) or
-            ( states(temperature_sensor) not in invalid_states  and current_temperature >= temperature_min ) or
-            ( states(forecast_sensor) not in invalid_states     and current_forecast >= forecast_min       )
-        }}"
+      - "{{ shading_start_conditions }}"
       then:
       - choose:
         - alias: Shading detected. Save next execution time and pending status
           conditions:
           - "{{ trigger.id | regex_match('^(shading_start_pending)') }}"
           - "{{ not helper_status.shading_start_pending }}"
+          - "{{ is_shading_allowed_window }}"
           sequence:
           - variables:
               local_shading_waitingtime: "{{ shading_waitingtime | int }}"
@@ -1210,12 +1284,7 @@ actions:
     - "{{ not position.is_close}}"
     sequence:
     - if:
-      - "{{      
-          ( azimuth_start > current_azimuth or current_azimuth > azimuth_end ) and
-          states(brightness_sensor) not in invalid_states   and current_brightness < brightness_end and
-          states(temperature_sensor) not in invalid_states  and current_temperature < temperature_min and
-          states(forecast_sensor) not in invalid_states     and current_forecast < forecast_min
-        }}"
+      - "{{ shading_end_conditions }}"
       then:
       - choose:
         - alias: Shading end detected. Save next execution time and pending status
@@ -1312,10 +1381,6 @@ actions:
           conditions:
           - "{{ trigger.id | regex_match('^(shading_end_execution)') }}"
           - "{{ helper_status.shading_end_pending }}"
-          - or:
-            - "{{ current_azimuth > azimuth_end }}"
-            - "{{ states(brightness_sensor) not in invalid_states  and current_brightness < brightness_end }}"
-            - "{{ states(temperature_sensor) not in invalid_states and current_temperature < temperature_min }}"
           sequence:
           - delay:
               seconds: "{{ range(0, drive_delay_random | int(0) + 1) | random }}"
@@ -1347,7 +1412,9 @@ actions:
           - *cover_move
           - *helper_update
           - stop: Shading End (Opening after shading) executed
-        - alias: Shading end / Stop retry
+      else:
+      - choose:
+        - alias: Shading end conditions no longer met / Stop retry
           conditions:
           - "{{ trigger.id | regex_match('^(shading_end_execution)') }}"
           - "{{ helper_status.shading_end_pending }}"
@@ -1769,12 +1836,30 @@ actions:
         background_is_shaded: "{{ helper_status.shaded }}"
         background_is_vpart: "{{ helper_status.vpart }}"
         background_is_vfull: "{{ helper_status.vfull }}"
+        update_values:
+          t: "{{ as_timestamp(now()) | round(0) }}"
+    # Zeitstempel vor der Fahrt setzen, damit sie nicht als manueller Eingriff erkannt wird
+    - *helper_update
     - choose:
+      - alias: Force disabled - Return to Full Ventilation (lockout)
+        conditions:
+        - "{{ background_is_vfull }}"
+        sequence:
+        - variables:
+            target_position: !input open_position
+        - *cover_move
+        - stop: Return to Full Ventilation executed
+      - alias: Force disabled - Return to Ventilation
+        conditions:
+        - "{{ background_is_vpart }}"
+        sequence:
+        - variables:
+            target_position: !input ventilate_position
+        - *cover_move
+        - stop: Return to Ventilation executed
       - alias: Force disabled - Return to Close
         conditions:
         - "{{ background_is_closed }}"
-        - "{{ not background_is_vpart }}"
-        - "{{ not background_is_vfull }}"
         sequence:
         - variables:
             target_position: !input close_position
@@ -1788,14 +1873,6 @@ actions:
             target_position: !input shading_position
         - *cover_move
         - stop: Return to Shading executed
-      - alias: Force disabled - Return to Ventilation
-        conditions:
-        - "{{ background_is_vpart }}"
-        sequence:
-        - variables:
-            target_position: !input ventilate_position
-        - *cover_move
-        - stop: Return to Ventilation executed
       - alias: Force disabled - Return to Open
         conditions:
         - "{{ background_is_open }}"
