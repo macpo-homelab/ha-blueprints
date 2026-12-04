@@ -33,7 +33,7 @@ blueprint:
     + Binary Sensor for opening door or window (optional) 
 
 
-    **Version:** 2026.09.01
+    **Version:** 2026.12.01 ([Changelog](https://github.com/macpo-homelab/ha-blueprints#changelog))
 
     **Enjoying my work?** [Buy me a Coffee](https://buymeacoffee.com/macpo) or [GitHub Sponsors](https://github.com/sponsors/macpo) Thank you!
 
@@ -502,7 +502,7 @@ trigger_variables:
   - query failed
   - []
 variables:
-  version: 2026.08.01
+  version: 2026.12.01
   drive_delay_random: !input drive_delay_random
   check_config: !input check_config
   drive_time: !input drive_time

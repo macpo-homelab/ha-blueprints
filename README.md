@@ -61,6 +61,18 @@ You don't need to fill the helper in. CA writes it the first time it runs.
 - **Manual change:** If you move a cover by hand, CA detects it and stops controlling that cover. The block is lifted every day at 02:01 or by the optional *Reset Manual Override* switch.
 - **Drive time:** Within this time CA assumes it made the last position change itself. Set it to at least the time your cover needs to move all the way.
 
+### Changelog
+
+#### 2026.12.01
+
+- **Fixed:** The shading end checks were never filtered correctly, because a wrong trigger name was checked. They now only run while shading is active.
+- **Changed:** The blueprint moved to GitHub. If you imported it from another source, import it again from the URL above.
+- **Changed:** The two version numbers inside the blueprint now match.
+
+#### 2026.09.01
+
+- First public release.
+
 ---
 
 ## Support
