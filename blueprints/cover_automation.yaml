@@ -695,7 +695,7 @@ conditions:
   value_template: "{% if is_status_helper_enabled %}
       {% if trigger.id is match('^shading_start_pending_[a-z]+$') %}
         {{ states(status_helper) | regex_search('\"shading\"\\s*:\\s*\\{[^}]*\"a\"\\s*:\\s*0') }}
-      {% elif trigger.id is match('^t_shading_end_pending_[a-z]+$') %}
+      {% elif trigger.id is match('^shading_end_pending_[a-z]+$') %}
         {{ states(status_helper) | regex_search('\"shading\"\\s*:\\s*\\{[^}]*\"a\"\\s*:\\s*1') }}
       {% else %}
         true
