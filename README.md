@@ -67,7 +67,7 @@ You don't need to fill the helper in. CA writes it the first time it runs.
 
 Found a bug or have an idea? Please open an [issue](https://github.com/macpo-homelab/ha-blueprints/issues).
 
-If you like this blueprint: [Buy me a Coffee](https://buymeacoffee.com/macpo) · [GitHub Sponsors](https://github.com/sponsors/macpo-homelab)
+If you like this blueprint: [Buy me a Coffee](https://buymeacoffee.com/macpo) · [GitHub Sponsors](https://github.com/sponsors/macpo)
 
 ## License
 
