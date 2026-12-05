@@ -13,7 +13,7 @@ A collection of Home Assistant blueprints running in my home.
 
 Cover Automation manages your covers (for example roller shutters) automatically, based on time, the position of the sun, brightness and temperature.
 
-[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmacpo-homelab%2Fha-blueprints%2Fblob%2Fmain%2Fblueprints%2Fcover_automation.yaml)
+[![Cover Automation (CA)](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmacpo-homelab%2Fha-blueprints%2Fblob%2Fmain%2Fblueprints%2Fcover_automation.yaml)
 
 ### Features
 
@@ -86,6 +86,13 @@ You don't need to fill the helper in. CA writes it the first time it runs.
 #### 2026.09.01
 
 - First public release.
+
+### Feedback and Getting Involved
+
+- **Found a bug or have an idea?** Feel free to open an [issue](https://github.com/macpo-homelab/ha-blueprints/issues) in the appropriate repository.
+- **Pull requests** are welcome.
+
+Please understand that this is a private hobby project and responses may take some time.
 
 ---
 
